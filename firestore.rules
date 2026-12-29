@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Bezpečnostní pravidla pro osobního asistenta (Varianta A).
+// PŘED NASAZENÍM nahraď e-mail níže svým hlavním e-mailem (tím, kterým se do aplikace přihlašuješ).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'TVUJ_HLAVNI_EMAIL@gmail.com'
+        ];
+    }
+
+    match /users/{userId}/{document=**} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Všechno ostatní je výchozím nastavením zakázáno.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
