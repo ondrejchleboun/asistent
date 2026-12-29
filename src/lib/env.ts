@@ -3,6 +3,7 @@ const REQUIRED_KEYS = [
   'VITE_FIREBASE_AUTH_DOMAIN',
   'VITE_FIREBASE_PROJECT_ID',
   'VITE_FIREBASE_APP_ID',
+  'VITE_AI_PROXY_URL',
 ] as const;
 
 export const firebaseConfig = {
@@ -21,8 +22,9 @@ export const missingRequiredEnvVars = REQUIRED_KEYS.filter((key) => {
 
 export const isFirebaseConfigured = missingRequiredEnvVars.length === 0;
 
-export const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY?.trim() || '';
-export const appCheckDebugToken = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN?.trim() || '';
+/** URL of the deployed Cloudflare Worker proxy (without trailing slash). */
+export const aiProxyUrl = (import.meta.env.VITE_AI_PROXY_URL?.trim() || '').replace(/\/+$/, '');
+
 export const fcmVapidKey = import.meta.env.VITE_FCM_VAPID_KEY?.trim() || '';
 
 export const allowedEmails: string[] = (import.meta.env.VITE_ALLOWED_EMAILS || '')

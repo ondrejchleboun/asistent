@@ -1,14 +1,15 @@
-# Osobní Asistent (PWA + Firebase + Gemini)
+# Osobní Asistent (PWA + Firebase + Cloudflare Worker + Gemini)
 
-Soukromý AI asistent připravený pro **Variantu A**:
-- **Frontend:** React + Vite + TypeScript (PWA pro mobil i PC, podpora *Přidat na plochu* na iOS)
-- **Hosting:** GitHub Pages (zdarma, HTTPS, automatický deploy přes GitHub Actions)
-- **Backend / AI / Databáze:** Jeden **Firebase projekt** (plán **Spark — zdarma**) na tvém **druhém Google účtu**:
+Soukromý AI asistent připravený pro **Variantu B** (rozdělené Google účty):
+- **Frontend (hosting):** GitHub Pages — React + Vite + TypeScript PWA (podpora *Přidat na plochu* na iOS)
+- **Firebase projekt (tvůj hlavní Google účet A — plán Spark zdarma):**
   - **Firebase Authentication** (přihlášení přes Google, omezené na povolený e-mail)
   - **Cloud Firestore** (synchronizace konverzací, nastavení a FCM tokenů zařízení)
-  - **Firebase AI Logic** (přímé volání Gemini Developer API — bez vlastního proxy serveru)
-  - **Firebase App Check** (reCAPTCHA v3 — ochrana proti zneužití Gemini API)
   - **Firebase Cloud Messaging (FCM)** (push notifikace pro iOS 16.4+ PWA a desktop)
+- **AI Proxy (`worker/` — Cloudflare Worker zdarma, bez platební karty):**
+  - Bezpečně drží tajný **`GEMINI_API_KEY` z tvého druhého Google účtu B** jako Secret (klíč nikdy není v kódu na GitHubu!).
+  - Před každým požadavkem kryptograficky ověří **Firebase Auth ID token** z účtu A (`RS256`), e-mailový allowlist, povolený model a CORS origin.
+  - Streamuje odpověď z Gemini Developer API přímo zpět do aplikace.
 
 ---
 
@@ -23,48 +24,69 @@ Pokud zatím nemáš vyplněný `.env`, aplikace se spustí do přehledné obraz
 
 ---
 
-## 2. Nastavení Firebase (na tvém druhém Google účtu — cca 5–10 min)
+## 2. Nastavení Firebase (hlavní Google účet A)
 
-1. Otevři [Firebase Console](https://console.firebase.google.com/) (přihlášený na **druhém Google účtu**).
+1. Otevři [Firebase Console](https://console.firebase.google.com/) (přihlášený na **hlavním Google účtu A**).
 2. Vytvoř nový projekt (zůstaneš na bezplatném plánu **Spark**).
-3. Zaregistruj **Web aplikaci** (`</>`) a zkopíruj si hodnoty `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`).
+3. Zaregistruj **Web aplikaci** (`</>`) a zkopíruj hodnoty `firebaseConfig` (`apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`).
 4. **Authentication:**
    - Zapni metodu **Google**.
-   - V *Settings → Authorized domains* přidej svou doménu GitHub Pages (`<tvuj-github-nick>.github.io`).
+   - V *Settings → Authorized domains* přidej doménu GitHub Pages (`<tvuj-github-nick>.github.io`).
 5. **Cloud Firestore:**
    - Vytvoř databázi (např. region `eur3` — Evropa).
-   - Do záložky *Rules* vlož obsah souboru [`firestore.rules`](./firestore.rules) a **nahraď** `TVUJ_HLAVNI_EMAIL@gmail.com` e-mailem, kterým se chceš do asistenta přihlašovat.
-6. **Firebase AI Logic (Gemini):**
-   - V levém menu otevři *AI Services → AI Logic → Get started*.
-   - Vyber **Gemini Developer API** (zdarma na free tieru). **API klíč Gemini nevkládej do kódu aplikace.**
-7. **Firebase App Check (povinné pro AI Logic):**
-   - V [reCAPTCHA Admin](https://www.google.com/recaptcha/admin) vytvoř klíč typu **reCAPTCHA v3** pro domény:
-     - `localhost` (pokud testuješ lokálně)
-     - `<tvuj-github-nick>.github.io`
-   - V Firebase Console → *Security → App Check → Apps* zaregistruj svou webovou aplikaci přes **reCAPTCHA v3** a vlož **Secret key**.
-   - **Site key** (veřejný klíč) si ulož jako `VITE_RECAPTCHA_SITE_KEY`.
-   - *(Tip pro lokální vývoj: v App Check menu aplikace → Manage debug tokens přidej svůj debug token a dej ho do `.env` jako `VITE_APPCHECK_DEBUG_TOKEN`.)*
-8. **Cloud Messaging (pro iOS / Web push notifikace):**
+   - Do záložky *Rules* vlož obsah [`firestore.rules`](./firestore.rules) a **nahraď** `TVUJ_HLAVNI_EMAIL@gmail.com` svým hlavním e-mailem.
+6. **Cloud Messaging (pro iOS / Web push notifikace):**
    - V *Project Settings → Cloud Messaging → Web Push certificates* klikni na **Generate key pair**.
-   - Zkopíruj vygenerovaný veřejný klíč jako `VITE_FCM_VAPID_KEY`.
-9. **Omezení API klíče (doporučený bezpečnostní krok):**
-   - V Google Cloud Console → *APIs & Services → Credentials* najdi svůj webový Browser key a nastav *Application restrictions → Websites* pro `https://<tvuj-github-nick>.github.io/*` a `http://localhost:5173/*`.
+   - Zkopíruj veřejný klíč jako `VITE_FCM_VAPID_KEY`.
+7. **Omezení Firebase Browser API klíče (doporučené):**
+   - V Google Cloud Console → *APIs & Services → Credentials* najdi webový klíč a nastav *Application restrictions → Websites* na `https://<tvuj-github-nick>.github.io/*` a `http://localhost:5173/*`.
+
+> **Poznámka:** Ve Variantě B **nepotřebuješ** ve Firebase zapínat AI Logic ani reCAPTCHA / App Check — volání Gemini zabezpečuje přímo Cloudflare Worker přes tvůj Firebase ID token.
 
 ---
 
-## 3. Nasazení na GitHub Pages
+## 3. Získání Gemini API klíče (druhý Google účet B)
 
-1. Nahraj tento projekt do GitHub repozitáře (větev `main`).
+1. Otevři [Google AI Studio](https://aistudio.google.com/) (přihlášený na **druhém Google účtu B**).
+2. V levém menu klikni na **Get API key → Create API key**.
+3. Klíč si nikam do GitHubu ani do frontendu nekopíruj — vložíš ho až v dalším kroku přímo jako tajnou proměnnou do Cloudflare Workeru.
+
+---
+
+## 4. Nasazení AI proxy (`worker/` — Cloudflare Worker, zdarma)
+
+1. V souboru [`worker/wrangler.toml`](./worker/wrangler.toml) uprav:
+   - `FIREBASE_PROJECT_ID` → ID tvého Firebase projektu z účtu A,
+   - `ALLOWED_ORIGINS` → např. `https://<tvuj-github-nick>.github.io,http://localhost:5173`,
+   - `ALLOWED_EMAILS` → tvůj hlavní e-mail (ten, kterým se hlásíš do aplikace).
+2. Spusť ve složce `worker/`:
+
+```bash
+cd worker
+npm install
+npx wrangler login
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler deploy
+```
+
+3. Po nasazení ti Wrangler vypíše URL adresu Workeru (např. `https://asistent-ai-proxy.<uzivatel>.workers.dev`). Tu použiješ jako **`VITE_AI_PROXY_URL`**.
+   *(Ověřit, že běží, můžeš otevřením té URL v prohlížeči — vrátí `{"ok":true,"service":"asistent-ai-proxy"}`.)*
+
+---
+
+## 5. Nasazení frontendu na GitHub Pages
+
+1. Nahraj projekt do GitHub repozitáře (větev `main`).
 2. V repozitáři otevři **Settings → Pages → Build and deployment → Source** a vyber **GitHub Actions**.
-3. V repozitáři otevři **Settings → Secrets and variables → Actions → Variables** a přidej tyto proměnné (všechny jsou určené pro frontend, neobsahují tajný Gemini API klíč):
+3. V repozitáři otevři **Settings → Secrets and variables → Actions → Variables** a přidej tyto proměnné:
    - `VITE_FIREBASE_API_KEY`
    - `VITE_FIREBASE_AUTH_DOMAIN`
    - `VITE_FIREBASE_PROJECT_ID`
    - `VITE_FIREBASE_STORAGE_BUCKET`
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
    - `VITE_FIREBASE_APP_ID`
-   - `VITE_ALLOWED_EMAILS` *(tvůj hlavní e-mail, případně více oddělených čárkou)*
-   - `VITE_RECAPTCHA_SITE_KEY`
+   - `VITE_AI_PROXY_URL` *(URL tvého Cloudflare Workeru bez koncového lomítka)*
+   - `VITE_ALLOWED_EMAILS` *(tvůj hlavní e-mail)*
    - `VITE_FCM_VAPID_KEY`
    - `VITE_GEMINI_MODEL` *(volitelné, výchozí `gemini-3.8-flash`)*
 4. Spusť push do `main` (nebo ručně v záložce **Actions → Deploy to GitHub Pages → Run workflow**).
@@ -73,11 +95,11 @@ Pokud zatím nemáš vyplněný `.env`, aplikace se spustí do přehledné obraz
 
 ---
 
-## 4. Instalace a notifikace na iPhonu (iOS 16.4+)
+## 6. Instalace a notifikace na iPhonu (iOS 16.4+)
 
 1. Otevři adresu své aplikace na GitHub Pages v **Safari**.
-2. Klepni na ikonu **Sdílet** → **Přidat na plochu**.
-3. Otevři aplikaci z **nové ikony na ploše** (nikoli ze záložky v Safari!).
+2. Klepni na **Sdílet** → **Přidat na plochu**.
+3. Otevři aplikaci z **nové ikony na ploše** (nikoli ze záložky Safari!).
 4. Přihlas se, otevři **Nastavení → Notifikace → Povolit notifikace** a potvrď oprávnění.
 
-> **Poznámka k budoucím připomínkám:** Tato verze už ukládá FCM token každého tvého zařízení do Firestore (`users/{uid}/devices/{id}`). Až budeš chtít přidat proaktivní upozornění a plánované připomínky, stačí doplnit jednoduchý spouštěč (např. *Cloud Function* nebo *Cloudflare Worker* s cronem), který pošle Web Push zprávu na uložené tokeny.
+> **Do budoucna:** Až budeš chtít přidat plánované připomínky / proaktivní upozornění, můžeš použít ten samý Cloudflare Worker s **Cron Triggerem** (zdarma, bez platební karty), který přečte naplánované připomínky a odešle FCM Web Push na tokeny uložené ve Firestore (`users/{uid}/devices/{id}`).

@@ -37,9 +37,9 @@ export function AuthGate({
         {mode === 'setup' && (
           <>
             <p className="gate-desc">
-              Aplikace je připravená pro <strong>Variantu A</strong> (Firebase + Gemini AI Logic na
-              jednom projektu a hosting na GitHub Pages). Stačí doplnit chybějící proměnné do{' '}
-              <code>.env</code> (nebo do GitHub Secrets při nasazení):
+              Aplikace je připravená pro <strong>Variantu B</strong> (Firebase na účtu A, Gemini
+              přes Cloudflare Worker proxy na účtu B a hosting na GitHub Pages). Stačí doplnit
+              chybějící proměnné do <code>.env</code> (nebo do GitHub Actions Variables):
             </p>
             <ul className="env-list">
               {missingRequiredEnvVars.map((key) => (
@@ -78,7 +78,7 @@ export function AuthGate({
               <span>{busy ? 'Přihlašuji…' : 'Přihlásit se přes Google'}</span>
             </button>
             <p className="gate-note">
-              Přístup je chráněný přes Firebase Auth, App Check a pravidla Firestore.
+              Přístup je chráněný přes Firebase Auth, pravidla Firestore a zabezpečenou AI proxy.
             </p>
           </>
         )}

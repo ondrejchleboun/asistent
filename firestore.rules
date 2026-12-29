@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Bezpečnostní pravidla pro osobního asistenta (Varianta A).
+// Bezpečnostní pravidla pro osobního asistenta (Varianta B — Firebase na hlavním účtu A).
 // PŘED NASAZENÍM nahraď e-mail níže svým hlavním e-mailem (tím, kterým se do aplikace přihlašuješ).
 service cloud.firestore {
   match /databases/{database}/documents {
