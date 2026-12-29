@@ -4,9 +4,9 @@ compatibility_date = "2025-12-01"
 
 [vars]
 # Nahraď svým Firebase Project ID (z hlavního účtu A)
-FIREBASE_PROJECT_ID = "TVUJ_FIREBASE_PROJECT_ID"
+FIREBASE_PROJECT_ID = "asistent-ea19e"
 # Povolené domény frontendu (oddělené čárkou, bez koncového lomítka)
-ALLOWED_ORIGINS = "https://TVUJ_GITHUB_NICK.github.io,http://localhost:5173"
+ALLOWED_ORIGINS = "https://ondrejchleboun.github.io,http://localhost:5173"
 # Povolené e-maily pro volání Gemini (oddělené čárkou; prázdné = jakýkoli ověřený uživatel projektu)
 ALLOWED_EMAILS = "TVUJ_HLAVNI_EMAIL@gmail.com"
 # Povolené modely Gemini (chrání proti volání jiných/drahých modelů)
