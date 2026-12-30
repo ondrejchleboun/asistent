@@ -8,7 +8,7 @@ FIREBASE_PROJECT_ID = "asistent-ea19e"
 # Povolené domény frontendu (oddělené čárkou, bez koncového lomítka)
 ALLOWED_ORIGINS = "https://ondrejchleboun.github.io,http://localhost:5173"
 # Povolené e-maily pro volání Gemini (oddělené čárkou; prázdné = jakýkoli ověřený uživatel projektu)
-ALLOWED_EMAILS = "TVUJ_HLAVNI_EMAIL@gmail.com"
+ALLOWED_EMAILS = "ondrej.chleboun@gmail.com"
 # Povolené modely Gemini (chrání proti volání jiných/drahých modelů)
 ALLOWED_MODELS = "gemini-3.8-flash,gemini-4-hydrogen,gemini-3.5-flash-lite"
 
